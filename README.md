@@ -25,6 +25,8 @@ uv run mcp-kitty
 - 已安装并可用的 kitty
 - kitty 允许远程控制
 
+在当前这种非交互执行环境里，`kitty @` 需要可用的 TTY 和已建立的 kitty 远控上下文。否则即使 kitty 已安装，直接调用远控命令也会失败。
+
 ## 默认数据位置
 
 默认状态目录：
@@ -76,3 +78,19 @@ uv run mcp-kitty
 8. 用 `session_close` 注销或终止窗口
 
 当前版本没有状态目录配置入口，默认状态目录固定为 `~/.local/state/mcp-kitty`。如果你需要不同实例隔离状态，需要在代码里改默认路径。
+
+## 联调结论
+
+这次在当前环境里做过的验证有：
+
+- `kitty` 已安装，版本为 `0.46.1`
+- `uv run mcp-kitty --help` 可以正常退出
+- `uv run python -c "import asyncio; from mcp_kitty.main import create_server; print(asyncio.run(create_server().list_tools()))"` 可以列出 8 个工具
+
+这次联调也确认了当前环境的限制：
+
+- 直接执行 `kitty @ ls` 在非交互执行环境下会报 `open /dev/tty: no such device or address`
+- 用带 TTY 的方式执行 `kitty @ ls` 仍然会报 `i/o timeout`
+- 当前 `KittyAtClient` 没有 `--to` 或 socket 配置入口，所以无法在代码外部指定 detached kitty 实例的 remote-control socket
+
+因此，当前版本要做真实的 kitty 远控闭环，仍然依赖你在一个已经具备 kitty 远控上下文的 kitty 会话里运行，或者后续先给 `KittyAtClient` 增加显式 socket / `--to` 配置能力。当前这次联调没有完成 `session_spawn` 到 `session_close` 的完整真实闭环。
