@@ -43,7 +43,7 @@ uv run mcp-kitty
 - `session_list`：列出当前已注册的会话
 - `session_attach`：接管已有 kitty 窗口并注册成会话
 - `session_spawn`：新建 kitty 窗口或分屏并注册成会话
-- `session_send_text`：向会话发送文本
+- `session_send_text`：向会话发送文本，不会自动回车
 - `session_send_key`：向会话发送特殊按键
 - `session_capture`：抓取当前屏幕内容
 - `session_focus`：切换焦点到会话窗口
@@ -56,8 +56,9 @@ uv run mcp-kitty
 1. 在 kitty 里打开一个窗口或分屏，启动你想交互的程序。
 2. 用 `session_attach` 接管这个窗口。
 3. 用 `session_send_text` 发送命令或输入。
-4. 用 `session_capture` 查看当前屏幕内容。
-5. 用 `session_close` 注销或关闭会话。
+4. 如果要执行命令，再用 `session_send_key` 发送 `Enter`。
+5. 用 `session_capture` 查看当前屏幕内容。
+6. 用 `session_close` 注销或关闭会话。
 
 如果你要新开一个会话，也可以先用 `session_spawn` 创建窗口，再继续发送输入和抓取输出。
 
@@ -73,4 +74,4 @@ uv run mcp-kitty
 6. 用 `session_focus` 切换到该窗口
 7. 用 `session_close` 注销或终止窗口
 
-如果你在多次启动服务时遇到状态串扰，检查默认状态目录是否被多个实例共享，必要时为不同实例使用独立状态目录。
+当前版本没有状态目录配置入口，默认状态目录固定为 `~/.local/state/mcp-kitty`。如果你需要不同实例隔离状态，需要在代码里改默认路径。
