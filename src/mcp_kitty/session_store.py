@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from pathlib import Path
 
 from mcp_kitty.errors import SessionNotFoundError
@@ -73,9 +74,29 @@ class SessionStore:
                 record = SessionRecord.model_validate(item)
             except ValidationError as exc:
                 raise CorruptedSessionStoreError("Session store entry is invalid") from exc
+            if record.session_id in sessions:
+                raise CorruptedSessionStoreError("Session store contains duplicate session_id")
             sessions[record.session_id] = record
         return sessions
 
     def _save(self, sessions: dict[str, SessionRecord]) -> None:
         payload = {"sessions": [record.model_dump() for record in sessions.values()]}
-        self.path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=self.path.parent,
+            prefix=f".{self.path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temp_path = Path(handle.name)
+            temp_path.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+
+        try:
+            temp_path.replace(self.path)
+        finally:
+            if temp_path.exists() and temp_path != self.path:
+                temp_path.unlink()
