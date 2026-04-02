@@ -90,6 +90,7 @@ class KittyAtClient(KittyClient):
             raise KittyControlError("kitty launch returned an invalid window id") from exc
 
     def send_text(self, window_id: int, text: str) -> None:
+        self._require_window(window_id)
         self._run("send-text", "--match", self._window_match(window_id), text)
 
     def send_key(self, window_id: int, key: str) -> None:
@@ -119,12 +120,30 @@ class KittyAtClient(KittyClient):
                 capture_output=True,
                 text=True,
             )
+        except FileNotFoundError as exc:
+            raise KittyControlError(
+                f"{self._format_command(command)} failed: {exc}"
+            ) from exc
         except subprocess.CalledProcessError as exc:
-            raise KittyControlError("kitty remote control command failed") from exc
+            stderr = (exc.stderr or exc.output or "").strip()
+            detail = f": {stderr}" if stderr else ""
+            raise KittyControlError(
+                f"{self._format_command(command)} failed{detail}"
+            ) from exc
         return completed.stdout
 
     def _window_match(self, window_id: int) -> str:
         return f"id:{window_id}"
+
+    def _require_window(self, window_id: int) -> None:
+        if not any(match.window_id == window_id for match in self.list_windows()):
+            raise KittyControlError(
+                f"{self._format_command([self.executable, '@', 'send-text'])} "
+                f"target window {window_id} not found"
+            )
+
+    def _format_command(self, command: list[str]) -> str:
+        return " ".join(command)
 
     def _iter_windows(self, payload: Any, tab_id: int | None = None):
         if isinstance(payload, list):
