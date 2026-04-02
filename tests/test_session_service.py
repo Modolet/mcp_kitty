@@ -72,6 +72,32 @@ def test_attach_session_requires_unique_match(tmp_path: Path):
         service.attach_session(name="router", title="router")
 
 
+def test_attach_session_requires_exact_title_match(tmp_path: Path):
+    service = SessionService(
+        kitty_client=FakeKittyClient(
+            windows=[KittyWindowMatch(window_id=1, tab_id=1, title="router-1")]
+        ),
+        store_path=tmp_path / "sessions.json",
+        audit_path=tmp_path / "audit.log",
+    )
+
+    with pytest.raises(WindowNotFoundError):
+        service.attach_session(name="router", title="router")
+
+
+def test_attach_session_rejects_empty_title_match(tmp_path: Path):
+    service = SessionService(
+        kitty_client=FakeKittyClient(
+            windows=[KittyWindowMatch(window_id=1, tab_id=1, title="router")]
+        ),
+        store_path=tmp_path / "sessions.json",
+        audit_path=tmp_path / "audit.log",
+    )
+
+    with pytest.raises(WindowNotFoundError):
+        service.attach_session(name="router", title="")
+
+
 def test_attach_session_registers_unique_match(tmp_path: Path):
     kitty_client = FakeKittyClient(
         windows=[KittyWindowMatch(window_id=7, tab_id=1, title="router")]
@@ -123,7 +149,7 @@ def test_session_actions_delegate_to_kitty_client(tmp_path: Path):
 
     assert service.send_text("sess-1", "status") is None
     assert service.send_key("sess-1", "Enter") is None
-    assert service.capture("sess-1", lines=50) == "captured:7:screen"
+    assert service.capture("sess-1") == "captured:7:screen"
     assert service.focus("sess-1") is None
     assert kitty_client.sent_text == [(7, "status")]
     assert kitty_client.sent_keys == [(7, "Enter")]

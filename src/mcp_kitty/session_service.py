@@ -105,7 +105,7 @@ class SessionService:
             key=key,
         )
 
-    def capture(self, session_id: str, lines: int = 50) -> str:
+    def capture(self, session_id: str) -> str:
         record = self._require_open_session(session_id)
         window_id = self._require_window(record)
         output = self.kitty_client.capture(window_id, extent="screen")
@@ -113,7 +113,6 @@ class SessionService:
             "session_capture",
             session_id=session_id,
             window_id=window_id,
-            lines=lines,
         )
         return output
 
@@ -167,9 +166,9 @@ class SessionService:
 
     def _match_windows(self, title: str | None) -> list:
         windows = self.kitty_client.list_windows()
-        if title is None:
-            return windows
-        return [window for window in windows if title in window.title or window.title in title]
+        if title is None or not title:
+            return []
+        return [window for window in windows if window.title == title]
 
     def _new_session_id(self) -> str:
         return f"sess-{uuid4().hex}"
