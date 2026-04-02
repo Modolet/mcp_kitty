@@ -69,9 +69,10 @@ uv run mcp-kitty
 1. 启动 `mcp-kitty`
 2. 用 `session_spawn` 新建一个会话
 3. 用 `session_list` 确认会话已注册
-4. 用 `session_send_text` 发送一条简单命令
-5. 用 `session_capture` 确认屏幕内容有变化
-6. 用 `session_focus` 切换到该窗口
-7. 用 `session_close` 注销或终止窗口
+4. 用 `session_send_text` 输入一条简单命令
+5. 如果要执行这条命令，再用 `session_send_key` 发送 `Enter`
+6. 用 `session_capture` 确认屏幕内容有变化
+7. 用 `session_focus` 切换到该窗口
+8. 用 `session_close` 注销或终止窗口
 
 当前版本没有状态目录配置入口，默认状态目录固定为 `~/.local/state/mcp-kitty`。如果你需要不同实例隔离状态，需要在代码里改默认路径。
