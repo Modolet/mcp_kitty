@@ -1,22 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
-from tempfile import gettempdir
 
 from mcp.server.fastmcp import FastMCP
 
 from mcp_kitty.kitty_client import KittyAtClient
 from mcp_kitty.session_service import SessionService
-
-
-@dataclass(frozen=True, slots=True)
-class _ToolSpec:
-    name: str
-
-
 def _default_service() -> SessionService:
-    runtime_dir = Path(gettempdir()) / "mcp-kitty"
+    runtime_dir = Path.home() / ".local" / "state" / "mcp-kitty"
     return SessionService(
         kitty_client=KittyAtClient(),
         store_path=runtime_dir / "sessions.json",
@@ -85,15 +76,4 @@ def create_server(session_service: SessionService | None = None) -> FastMCP:
             "terminate": terminate,
         }
 
-    tool_names = [
-        "session_list",
-        "session_attach",
-        "session_spawn",
-        "session_send_text",
-        "session_send_key",
-        "session_capture",
-        "session_focus",
-        "session_close",
-    ]
-    server._tools = {name: _ToolSpec(name=name) for name in tool_names}
     return server
