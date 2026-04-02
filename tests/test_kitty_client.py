@@ -191,3 +191,23 @@ def test_run_includes_stderr_context(monkeypatch):
 
     with pytest.raises(KittyControlError, match=r"kitty @ send-key.*window not found"):
         client.send_key(42, "enter")
+
+
+def test_client_uses_explicit_to_address(monkeypatch):
+    captured_commands: list[list[str]] = []
+    payload = [{"id": 1, "tabs": [{"id": 11, "windows": [{"id": 42, "title": "router"}]}]}]
+
+    def fake_run(command, check, capture_output, text, input=None):
+        captured_commands.append(command)
+
+        class Result:
+            stdout = json.dumps(payload)
+
+        return Result()
+
+    monkeypatch.setattr("mcp_kitty.kitty_client.subprocess.run", fake_run)
+
+    client = KittyAtClient(to="unix:/tmp/kitty.sock")
+    client.list_windows()
+
+    assert captured_commands == [["kitty", "@", "--to", "unix:/tmp/kitty.sock", "ls"]]

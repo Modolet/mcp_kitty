@@ -20,6 +20,12 @@
 uv run mcp-kitty
 ```
 
+如果要显式指定 kitty 的 remote-control socket，可以设置：
+
+```bash
+MCP_KITTY_TO=unix:/tmp/my-kitty.sock uv run mcp-kitty
+```
+
 运行前需要：
 
 - 已安装并可用的 kitty
@@ -33,6 +39,12 @@ uv run mcp-kitty
 默认状态目录：
 
 `~/.local/state/mcp-kitty`
+
+如果要覆盖默认状态目录，可以设置：
+
+```bash
+MCP_KITTY_STATE_DIR=/path/to/runtime uv run mcp-kitty
+```
 
 其中会保存：
 
@@ -78,7 +90,7 @@ uv run mcp-kitty
 7. 用 `session_focus` 切换到该窗口
 8. 用 `session_close` 注销或终止窗口
 
-当前版本没有状态目录配置入口，默认状态目录固定为 `~/.local/state/mcp-kitty`。如果你需要不同实例隔离状态，需要在代码里改默认路径。
+如果你需要不同实例隔离状态，可以通过 `MCP_KITTY_STATE_DIR` 指定不同目录。
 
 ## 联调结论
 
@@ -87,11 +99,13 @@ uv run mcp-kitty
 - `kitty` 已安装，版本为 `0.46.1`
 - `uv run mcp-kitty --help` 可以正常退出，说明 CLI 能导入并退出
 - `uv run python -c "import asyncio; from mcp_kitty.main import create_server; print(asyncio.run(create_server().list_tools()))"` 可以列出 8 个工具，说明工具定义可枚举
+- 通过显式 `MCP_KITTY_TO` 指向一个带 `--listen-on` 的临时 kitty 实例，已经实际跑通 `session_spawn -> session_capture -> session_close`，并成功抓回 `fastfetch` 输出
 
 这次联调也确认了当前环境的限制：
 
 - 直接执行 `kitty @ ls` 在非交互执行环境下会报 `open /dev/tty: no such device or address`
 - 用带 TTY 的方式执行 `kitty @ ls` 仍然会报 `i/o timeout`
-- 当前 `KittyAtClient` 没有 `--to` 或 socket 配置入口，所以无法在代码外部指定 detached kitty 实例的 remote-control socket
+- 当前正在使用的这只 kitty 没有配置 `allow_remote_control` 和 `listen_on`，因此现有分屏不能直接从外部接管
+- 当前版本已经支持显式 socket / `--to` 配置能力，但如果目标 kitty 实例本身没有开启 `listen_on`，仍然无法从外部控制它
 
-因此，当前版本要做真实的 kitty 远控闭环，仍然依赖同时满足可用 TTY、已有 kitty 远控上下文，以及后续补上显式 socket / `--to` 配置能力中的至少前两项。当前这次联调只验证了 CLI 可导入/可退出，以及工具可枚举，没有完成 `session_spawn` 到 `session_close` 的完整真实闭环。
+因此，当前版本已经可以在“目标 kitty 实例已启用 `listen_on`，并通过 `MCP_KITTY_TO` 指向该地址”的前提下完成真实远控闭环。对你当前这只没有开启 `listen_on` 的 kitty，仍然不能直接接管现有分屏；要么给它加上 `allow_remote_control` / `listen_on` 并重启，要么继续用显式 socket 指向单独启动的 kitty 实例。

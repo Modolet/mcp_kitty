@@ -54,8 +54,9 @@ class KittyClient(ABC):
 
 
 class KittyAtClient(KittyClient):
-    def __init__(self, executable: str = "kitty") -> None:
+    def __init__(self, executable: str = "kitty", to: str | None = None) -> None:
         self.executable = executable
+        self.to = to
 
     def list_windows(self) -> list[KittyWindowMatch]:
         payload = self._run("ls")
@@ -112,7 +113,10 @@ class KittyAtClient(KittyClient):
         self._run("close-window", "--match", self._window_match(window_id))
 
     def _run(self, *args: str) -> str:
-        command = [self.executable, "@", *args]
+        command = [self.executable, "@"]
+        if self.to:
+            command.extend(["--to", self.to])
+        command.extend(args)
         try:
             completed = subprocess.run(
                 command,

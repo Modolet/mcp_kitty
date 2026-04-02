@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
@@ -7,9 +8,14 @@ from mcp.server.fastmcp import FastMCP
 from mcp_kitty.kitty_client import KittyAtClient
 from mcp_kitty.session_service import SessionService
 def _default_service() -> SessionService:
-    runtime_dir = Path.home() / ".local" / "state" / "mcp-kitty"
+    runtime_dir = Path(
+        os.environ.get(
+            "MCP_KITTY_STATE_DIR",
+            Path.home() / ".local" / "state" / "mcp-kitty",
+        )
+    )
     return SessionService(
-        kitty_client=KittyAtClient(),
+        kitty_client=KittyAtClient(to=os.environ.get("MCP_KITTY_TO")),
         store_path=runtime_dir / "sessions.json",
         audit_path=runtime_dir / "audit.log",
     )
