@@ -14,3 +14,7 @@ def test_readme_describes_current_limits():
     assert "Enter" in content
     assert "当前版本没有状态目录配置入口" in content
     assert "~/.local/state/mcp-kitty" in content
+    assert "可用 TTY" in content
+    assert "显式 socket" in content
+    assert "CLI 可导入/可退出" in content
+    assert "工具可枚举" in content
