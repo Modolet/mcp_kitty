@@ -1,8 +1,4 @@
-from mcp.server.fastmcp import FastMCP
-
-
-def create_server() -> FastMCP:
-    return FastMCP("mcp-kitty")
+from mcp_kitty.server import create_server
 
 
 def main() -> None:
